@@ -1,4 +1,4 @@
-const CACHE = "renewly-shell-v1";
+const CACHE = "renewly-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -50,27 +50,31 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function isHashedAsset(pathname) {
+  return pathname.startsWith("/_next/static/") || pathname.startsWith("/icons/");
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === "/sw.js") return;
 
-  if (request.mode === "navigate") {
+  if (isHashedAsset(url.pathname)) {
     event.respondWith(
       (async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
         try {
           const fresh = await fetch(request);
-          const cache = await caches.open(CACHE);
-          cache.put(request, fresh.clone());
+          if (fresh.ok) {
+            const cache = await caches.open(CACHE);
+            cache.put(request, fresh.clone());
+          }
           return fresh;
         } catch {
-          return (
-            (await caches.match(request)) ||
-            (await caches.match("/")) ||
-            (await caches.match("/index.html")) ||
-            Response.error()
-          );
+          return Response.error();
         }
       })(),
     );
@@ -79,17 +83,20 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request);
-      const fetched = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetched;
+      try {
+        const fresh = await fetch(request);
+        if (fresh.ok) {
+          const cache = await caches.open(CACHE);
+          cache.put(request, fresh.clone());
+        }
+        return fresh;
+      } catch {
+        return (
+          (await caches.match(request)) ||
+          (request.mode === "navigate" ? await caches.match("/") : undefined) ||
+          Response.error()
+        );
+      }
     })(),
   );
 });

@@ -20,7 +20,7 @@ npm run build
 npm start
 ```
 
-`npm start` serves the static build at [http://127.0.0.1:38473](http://127.0.0.1:38473). That build is the installable offline app.
+`npm start` runs the production server at [http://127.0.0.1:3000](http://127.0.0.1:3000). Pushing `main` deploys that same Next.js build. The service worker and manifest are part of the production app, so install and offline use the hosted HTTPS site.
 
 ## What you can do
 

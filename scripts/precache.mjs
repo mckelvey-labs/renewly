@@ -3,6 +3,13 @@ import path from "node:path";
 
 const outDir = path.resolve(import.meta.dirname, "..", "out");
 
+try {
+  await readdir(outDir);
+} catch {
+  console.log("no static export in out/, skipping precache");
+  process.exit(0);
+}
+
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
   const files = [];
